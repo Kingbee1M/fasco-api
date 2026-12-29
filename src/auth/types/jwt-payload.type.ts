@@ -4,6 +4,8 @@ export interface JwtPayload {
   sub: string;
   email: string;
   role: Role;
+  sessionId: string;
+  device?: string;
 }
 
 export interface AuthTokens {
