@@ -21,6 +21,7 @@ async function bootstrap() {
       'http://localhost:3002',
       'http://localhost:3003',
       'https://fascofasion.vercel.app',
+      'https://fasco-admin.vercel.app'
     ],
     credentials: true,
   });
