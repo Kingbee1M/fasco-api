@@ -12,6 +12,9 @@ export class User {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
+  @Column({ name: 'profile_id', type: 'varchar', length: 32, unique: true })
+  profileId!: string;
+
   @Column({ name: 'first_name', type: 'varchar', length: 100 })
   firstName!: string;
 
@@ -27,9 +30,6 @@ export class User {
   @Column({ name: 'phone_number', type: 'varchar', length: 30, unique: true })
   phoneNumber!: string;
 
-  @Column({ name: 'password', type: 'varchar', select: false })
-  password!: string;
-
   @Column({ type: 'text', nullable: true })
   avatar!: string | null;
 
@@ -39,32 +39,6 @@ export class User {
     default: Role.CUSTOMER,
   })
   role!: Role;
-
-  @Column({
-    name: 'reset_password_token',
-    type: 'varchar',
-    length: 255,
-    nullable: true,
-    select: false,
-  })
-  resetPasswordToken!: string | null;
-
-  @Column({
-    name: 'reset_password_expires_at',
-    type: 'timestamp',
-    nullable: true,
-    select: false,
-  })
-  resetPasswordExpiresAt!: Date | null;
-
-  @Column({
-    name: 'refresh_token',
-    type: 'varchar',
-    length: 255,
-    nullable: true,
-    select: false,
-  })
-  refreshToken!: string | null;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt!: Date;

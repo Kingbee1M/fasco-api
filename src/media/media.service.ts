@@ -6,11 +6,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { isUUID } from 'class-validator';
 import type { UploadApiResponse, v2 as CloudinaryType } from 'cloudinary';
 import { In, Repository } from 'typeorm';
 import type { ApiResponse } from '../types/api-response.type';
 import { Media } from './entities/media.entity';
-import { CLOUDINARY } from './media.module';
+import { CLOUDINARY } from './media.constants';
 
 export interface UploadedMediaFile {
   originalname: string;
@@ -47,7 +48,9 @@ export class MediaService {
     }
 
     if (file.size > MAX_FILE_SIZE_BYTES) {
-      throw new BadRequestException('File exceeds maximum allowed size of 10MB');
+      throw new BadRequestException(
+        'File exceeds maximum allowed size of 10MB',
+      );
     }
 
     const uploadResult = await this.uploadBufferToCloudinary(file);
@@ -97,24 +100,57 @@ export class MediaService {
   }
 
   async resolveMediaMap(
-  ids: string[],
-): Promise<Map<string, MediaResponseDto>> {
-    const uniqueIds = [...new Set(ids.filter(Boolean))];
+    references: string[],
+  ): Promise<Map<string, MediaResponseDto>> {
+    const uniqueReferences = [...new Set(references.filter(Boolean))];
     const map = new Map<string, MediaResponseDto>();
 
-    if (uniqueIds.length === 0) {
+    if (uniqueReferences.length === 0) {
       return map;
+    }
+
+    const mediaIds = uniqueReferences.filter((reference) =>
+      isUUID(reference, '4'),
+    );
+    const legacyUrls = uniqueReferences.filter(
+      (reference) => !isUUID(reference, '4'),
+    );
+    const records = await this.mediaRepository.find({
+      where: [
+        ...(mediaIds.length > 0 ? [{ id: In(mediaIds) }] : []),
+        ...(legacyUrls.length > 0 ? [{ url: In(legacyUrls) }] : []),
+      ],
+      order: { createdAt: 'DESC' },
+    });
+
+    for (const record of records) {
+      const response = this.toMediaResponse(record);
+      map.set(record.id, response);
+      if (!map.has(record.url)) {
+        map.set(record.url, response);
+      }
+    }
+
+    return map;
+  }
+
+  async assertMediaIdsExist(ids: string[]): Promise<void> {
+    const uniqueIds = [...new Set(ids.filter(Boolean))];
+    if (uniqueIds.length === 0) {
+      return;
+    }
+    if (uniqueIds.some((id) => !isUUID(id, '4'))) {
+      throw new BadRequestException('Media IDs must be valid UUIDs');
     }
 
     const records = await this.mediaRepository.find({
       where: { id: In(uniqueIds) },
+      select: { id: true },
     });
 
-    for (const record of records) {
-      map.set(record.id, this.toMediaResponse(record));
+    if (records.length !== uniqueIds.length) {
+      throw new NotFoundException('One or more media IDs were not found');
     }
-
-    return map;
   }
 
   private uploadBufferToCloudinary(

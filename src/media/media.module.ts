@@ -4,10 +4,9 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { v2 as cloudinary } from 'cloudinary';
 import { AuthModule } from '../auth/auth.module';
 import { Media } from './entities/media.entity';
+import { CLOUDINARY } from './media.constants';
 import { MediaController } from './media.controller';
 import { MediaService } from './media.service';
-
-export const CLOUDINARY = 'CLOUDINARY';
 
 @Module({
   imports: [ConfigModule, TypeOrmModule.forFeature([Media]), AuthModule],
